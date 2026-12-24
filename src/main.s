@@ -6,9 +6,10 @@
 ; iNES Header
 ;-----------------------------------------------------------------------------;
 .segment "HEADER"
+    ; .segment "HEADER" is for the assembler
 
 ; Creates the NES ROM header
-.byte $4E, $45, $53, $1A    ; NES header
+.byte $4E, $45, $53, $1A    ; NES header (literally types "NES" and an end of line)
 .byte $02                   ; PRG ROM size (2 * 16KB = 32KB)
 .byte $01                   ; CHR ROM size (1 * 8KB = 8KB)
 .byte $00                   ; Flags 6
@@ -22,11 +23,14 @@
 ;-----------------------------------------------------------------------------;
 .segment "CODE"
 
+; reset is a LABEL, just like in the old TI-83 programming I used to do
+; the reset vector here is where the code begins when the console or emulator powers on, or after a hardware reset is triggered
 reset:
     SEI         ; set interrupt disable flag
+    ; this is set on the CPU's status register, which keeps track of processor conditions
     CLD         ; clear decimal mode flag
 
-    ; disable APU frame interrupt
+    ; disable APU frame interrupts
     LDX #$40
     STX $4017   ; $4017 is the APU's frame counter register, which controls the timing of the APU's audio channels and the generation of interrupts. Writing $40 to this register disables the APU's frame interrupt.
     
@@ -41,6 +45,7 @@ reset:
     STX $2000   ; $2000 is PPUCTRL, which controls various aspects of the PPU's operation, such as the name table to use, the background and sprite pattern tables, and the PPU's master/slave mode.
     STX $2001   ; $2001 is PPUMASK, which controls the rendering of the background and sprites, as well as the color emphasis and grayscale modes.
     STX $4010   ; Disable DMC IRQ generation
+    ; DMC is "delta modulation channel", one of the five audio channels of the NES
 
 
 ;-----------------------------------------------------------------------------;
@@ -50,6 +55,12 @@ waitForVBlank:
     BIT $2002   ; $2002 is PPUSTATUS, which contains various status flags related to the PPU's operation, including the VBlank flag.
     ; this reads bit 7 of PPUSTATUS, which indicates if we're in VBlank (1) or not (0). 
     BPL waitForVBlank  ; is bit 7 set? If not, branch back to waitForVBlank.
+    ; BPL is "Branch if Plus", but looks specifically for the processor's Negative flag. 
+    ; this branches if that Negative flag is clear
+
+    ; In other words: 
+    ; BIT $2002 reads PPUSTATUS, looking specifically at bit 7. If the bit is zero (i.e. not in vblank), then the N flag becomes 0
+    ; Eventually that flag becomes 1 and the branch triggers
 
 waitForSecondVBlank:
     BIT $2002   ; read PPUSTATUS again

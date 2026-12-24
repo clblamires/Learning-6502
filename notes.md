@@ -188,6 +188,8 @@ The **process status register** is a special register, called P. Unlike register
 - V: Overflow, signed arithmetic overflow
 - N: Negative, wehtehr a result's highest bit is set
 
+Interrupt signals tell the CPU to stop what its doing because something else requires its attention
+
 ### The Zero Flag (Z)
 The processor updates Z to indicate whether a result was zero or not. For example:
 
